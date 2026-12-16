@@ -1,0 +1,57 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang target Rust untuk Android
+        run: rustup target add aarch64-linux-android armv7-linux-androideabi
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Tes logika
+        run: rustc --edition 2021 --test src/geometry.rs -o /tmp/geometry && /tmp/geometry
+
+      - name: Pasang cargo-apk
+        run: command -v cargo-apk || cargo install cargo-apk --version 0.10.0 --locked
+
+      # Kunci yang sama di tiap build, supaya APK baru bisa menimpa yang lama.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore-v1
+
+      - name: Build APK
+        run: |
+          export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+          cargo apk build --lib
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlockStudio-apk
+          path: target/debug/apk/BlockStudio.apk
+          if-no-files-found: error
+
+      - name: Terbitkan di halaman Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest target/debug/apk/BlockStudio.apk \
+            --target "$GITHUB_SHA" \
+            --title "Block Studio (build terbaru)" \
+            --notes "Dibangun otomatis dari commit $GITHUB_SHA"
