@@ -3,6 +3,8 @@
 mod camera;
 mod geometry;
 mod model;
+mod physics;
+mod play;
 mod scene;
 mod ui;
 
@@ -29,6 +31,7 @@ fn main() {
         })
         .insert_resource(camera::ViewArea(Rect::new(0.0, 0.0, 0.0, 0.0)))
         .init_resource::<camera::Tool>()
+        .init_resource::<play::Mode>()
         .init_resource::<scene::Selection>()
         .init_resource::<scene::Status>()
         .add_event::<scene::EditorAction>()
@@ -36,11 +39,13 @@ fn main() {
         .add_systems(
             Update,
             (
-                ui::editor_ui,
-                camera::touch_controls,
+                ui::editor_ui.run_if(resource_equals(play::Mode::Edit)),
+                play::switch_mode,
+                play::play.run_if(resource_equals(play::Mode::Play)),
+                camera::touch_controls.run_if(resource_equals(play::Mode::Edit)),
                 scene::apply_actions,
                 scene::sync_parts,
-                scene::draw_guides,
+                scene::draw_guides.run_if(resource_equals(play::Mode::Edit)),
                 scene::autosave,
             )
                 .chain(),

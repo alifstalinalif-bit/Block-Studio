@@ -2,6 +2,7 @@
 
 use crate::camera::{Tool, ViewArea};
 use crate::model::Shape;
+use crate::play::Mode;
 use crate::scene::{EditorAction, Part, Selection, Status};
 use bevy::prelude::*;
 use bevy_egui::{egui, EguiContexts};
@@ -61,6 +62,7 @@ pub fn editor_ui(
     mut actions: EventWriter<EditorAction>,
     mut area: ResMut<ViewArea>,
     status: Res<Status>,
+    mut mode: ResMut<Mode>,
     mut panels: Local<Panels>,
 ) {
     let Some(ctx) = contexts.try_ctx_mut() else {
@@ -74,6 +76,10 @@ pub fn editor_ui(
     egui::TopBottomPanel::top("toolbar").show(ctx, |ui| {
         egui::ScrollArea::horizontal().show(ui, |ui| {
             ui.horizontal(|ui| {
+                if ui.button("▶ Play").clicked() {
+                    *mode = Mode::Play;
+                }
+                ui.separator();
                 ui.toggle_value(&mut panels.explorer, "Explorer");
                 ui.separator();
                 for shape in [Shape::Block, Shape::Sphere, Shape::Cylinder] {

@@ -31,7 +31,15 @@ pub struct Orbit {
 }
 
 impl Orbit {
-    fn transform(&self) -> Transform {
+    pub fn target(&self) -> Vec3 {
+        self.target
+    }
+
+    pub fn yaw(&self) -> f32 {
+        self.yaw
+    }
+
+    pub fn transform(&self) -> Transform {
         let rotation = Quat::from_euler(EulerRot::YXZ, self.yaw, -self.pitch, 0.0);
         Transform::from_translation(self.target + rotation * Vec3::new(0.0, 0.0, self.distance))
             .looking_at(self.target, Vec3::Y)
